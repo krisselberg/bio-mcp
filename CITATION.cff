@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use Bio-MCP or reproduce the multi-species bioacoustic conformal benchmark, please cite this work."
+title: "Calibrated Abstention for Bioacoustic Classifiers Under Extreme Class Imbalance and Individual Clustering"
+type: software
+authors:
+  - family-names: "Selberg"
+    given-names: "Kristoffer"
+    email: "kselberg@alumni.princeton.edu"
+    orcid: "https://orcid.org/0009-0007-7995-7655"
+license: MIT
+repository-code: "https://github.com/krisselberg/bio-mcp"
+version: "1.0.0"
+date-released: "2026-12-04"
+keywords:
+  - bioacoustics
+  - conformal-prediction
+  - hierarchical-conformal-prediction
+  - uncertainty-quantification
+  - class-imbalance

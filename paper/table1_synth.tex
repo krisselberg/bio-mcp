@@ -1,0 +1,26 @@
+\begin{table}[htbp]
+\centering
+\caption{Synthetic Cluster-Dominance Simulation (500 Monte Carlo Trials, Realized Class Skew 13.7:1, Target $1-\alpha = 90.0\%$, LAC Score; 95\% CIs in brackets). All empirical metrics generated programmatically from \texttt{bio\_conformal\_results.json}.}
+\label{tab:synth}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Method} & \textbf{Ind.\ Marginal (95\% CI)} & \textbf{Call Marginal} & \textbf{Worst Class $\min_y \mathbb{E}[\mathrm{Cov}(y)]$} & \textbf{Rare\_D Cov} & \textbf{Avg.\ Size} \\
+\midrule
+\multicolumn{6}{l}{\emph{Panel A: Easy Loud Emitters (8\% of individuals are vocal and low-error; tests call-weighting bias)}} \\
+Uncalibrated Softmax & 91.8\% [91.6, 91.9] & 94.7\% & 82.5\% $\pm$ 0.3 & 82.5\% & 1.81 \\
+Temperature Scaling & 90.1\% [89.9, 90.3] & 93.7\% & 78.9\% $\pm$ 0.4 & 78.9\% & 1.62 \\
+Marginal SCP & 83.6\% [83.3, 84.0] & 89.4\% & 65.8\% $\pm$ 0.5 & 65.8\% & 1.10 \\
+Call-Level Mondrian CP & 84.6\% [84.3, 84.9] & 89.6\% & 83.3\% $\pm$ 0.2 & 85.5\% & 1.53 \\
+Clustered Conformal (Ding et al.) & 84.3\% [84.0, 84.6] & 89.6\% & 79.8\% $\pm$ 0.5 & 81.8\% & 1.42 \\
+\textbf{Mondrian-HCP (Lee et al., per-class)} & 92.3\% [92.1, 92.4] & 94.9\% & \textbf{92.0\% $\pm$ 0.1} & 92.5\% & 2.18 \\
+\textbf{Sub-MCP (Dunn et al., per-class)} & 90.5\% [90.2, 90.8] & 93.7\% & \textbf{90.2\% $\pm$ 0.2} & 92.1\% & 2.11 \\
+\midrule
+\multicolumn{6}{l}{\emph{Panel B: Hard Loud Emitters (8\% vocal individuals are high-error; illustrates per-individual vs.\ per-call gap)}} \\
+Marginal SCP & 94.9\% [94.7, 95.0] & 90.2\% & 90.1\% $\pm$ 0.3 & 90.1\% & 2.55 \\
+Call-Level Mondrian CP & 95.0\% [94.8, 95.1] & 90.2\% & 92.2\% $\pm$ 0.3 & 92.2\% & 2.62 \\
+\textbf{Mondrian-HCP (per-class)} & 92.2\% [92.0, 92.4] & 84.2\% & \textbf{92.2\% $\pm$ 0.1} & 92.7\% & 2.46 \\
+\textbf{Sub-MCP (per-class)} & 90.4\% [90.1, 90.7] & 80.6\% & \textbf{90.2\% $\pm$ 0.2} & 91.8\% & 2.37 \\
+\bottomrule
+\end{tabular}}
+\end{table}

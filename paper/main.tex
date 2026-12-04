@@ -1,0 +1,179 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.88in]{geometry}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{natbib}
+
+\hypersetup{
+    pdftitle={Distribution-Free Abstention for Clustered Bioacoustics: Class-Conditional Hierarchical Conformal Prediction Across Songbirds, Bats, and Sperm Whales},
+    pdfauthor={Kristoffer Selberg},
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    citecolor=blue!60!black,
+    urlcolor=teal!70!black
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newtheorem{remark}{Remark}
+
+\title{\textbf{Distribution-Free Abstention for Clustered Bioacoustics: Class-Conditional Hierarchical Conformal Prediction Across Songbirds, Bats, and Sperm Whales}}
+
+\author{
+  Kristoffer Selberg\\
+  \small Independent Researcher\\
+  \small \texttt{kselberg@alumni.princeton.edu} \;\textbar\; ORCID: \href{https://orcid.org/0009-0007-7995-7655}{0009-0007-7995-7655}
+}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Automated bioacoustic classifiers increasingly wrap pretrained audio encoders (\texttt{BioLingual}, \texttt{HuBERT}) or wide-band spectral features with supervised probes, yet real animal vocalization corpora violate two assumptions of standard uncertainty quantification: extreme class imbalance (up to 39.4:1) and individual- or recording-level clustering. We study class-conditional hierarchical conformal prediction (\texttt{Bio-MCP}): applying Hierarchical Conformal Prediction (\texttt{Mondrian-HCP}; Lee, Barber \& Willett, 2023) and subsampling-once (\texttt{Sub-MCP}; Dunn, Wasserman \& Ramdas, 2023) per vocal class guarantees finite-sample \emph{per-unseen-cluster} class-conditional coverage $\ge 1 - \alpha$ under hierarchical exchangeability and yields an exact cluster-support floor $m_y \ge \lceil 1/\alpha \rceil - 1$; we also evaluate Support-Pooled HCP (\texttt{SP-HCP}) and an empirical held-out 5-fold \texttt{Cluster-CV+} extension. Across 500-trial synthetic cluster-dominance simulations (realized 13.7:1 skew, $\alpha=0.10$) and 300 strictly disjoint individual/recording splits over 7,287 real vocalizations and exchanges from zebra finches (25 birds, 8 types), Egyptian fruit bats (23 emitters, 39.4:1 6-context skew; 18 emitters, observed addressee flee/stay), and Project CETI sperm whales (130 recordings, 8 canonical rhythms), all five standard baselines fail unseen-cluster worst-class coverage $\min_y \mathbb{E}[\mathrm{Cov}(y)]$ on every multi-class corpus: Marginal Split Conformal collapses on rare classes to 42.4\% (finches, 80\% target), 19.7\% (bats 6-context), 21.2\% (bat flee), and 5.0\%/24.3\% (whales, 80\%/90\% targets); Uncalibrated Softmax, Temperature Scaling, Call-Level Mondrian CP (71.7\% finches, 69.9\% bats 6-context, 64.1\%/79.5\% whales; 78.8\% $\pm$ 0.9\% on binary bat leave/stay), and Clustered Conformal (Ding et al., 2023; 71.8\% finches, 55.9\% bats 6-context, 37.4\%/58.0\% whales) likewise under-cover. Both \texttt{Mondrian-HCP} and \texttt{Sub-MCP} meet or exceed the nominal per-cluster target across every benchmark (92.0\%/90.2\% synthetic; 84.9\%/82.1\% finches LDA and 84.5\%/82.0\% LogReg; 90.4\%/85.6\% bats 6-context; 88.3\%/84.1\% bat leave/stay; 81.2\%/80.4\% and 91.4\%/90.9\% whales). We also document key practical limits: coverage is strictly per-individual (dropping below $1-\alpha$ per call when vocal individuals are harder); APS/RAPS shrink finch \texttt{Mondrian-HCP} sets by 21--22\% over LAC (2.72/2.76 vs.\ 3.49), while swapping LDA for logistic regression on \texttt{BioLingual} shrinks finch \texttt{Mondrian-HCP} sets to 2.16 (singleton accuracy 82.5\% vs.\ 66.8\%) and cures LDA's oversized 90\% \texttt{Cluster-CV+} sets (4.56 $\to$ 3.00; \texttt{Sub-CV+} 2.40); and on hard multi-class tasks honest validity requires wide sets (4.9--5.8 classes).
+\end{abstract}
+
+\section{Introduction}
+
+Bioacoustic classifiers combining pretrained audio representations (\texttt{BioLingual}; \citealp{robinson2024biolingual}, \texttt{HuBERT}; \citealp{hsu2021hubert}) or wide-band spectral features \citep{elie2016,prat2017sdata} with linear or dialogue models \citep{sharma2024} are typically judged by marginal Top-1 accuracy. Yet ecological monitoring, conservation decisions, and behavioral decoding require \emph{calibrated abstention} on previously unseen animals or recording sessions, particularly on rare alarm, aggression, or flee-inducing vocalizations.
+
+Off-the-shelf calibration and conformal prediction \citep{vovk2005algorithmic,guo2017calibration,romano2020aps,angelopoulos2021raps,ding2023class} break down on wild vocal corpora for two coupled reasons:
+\begin{enumerate}
+  \item \textbf{Class Imbalance Breaks Marginal Conformal Coverage:} Routine contact calls account for 60--70\% of recordings while ecologically decisive calls (\texttt{Fighting} 1.7\%, \texttt{Threat} 3.3\%, \texttt{Feeding} 3.1\% in bats; rare whale rhythms; \texttt{Whine} 5.3\% in finches) are scarce. Marginal Split Conformal (\texttt{Marginal SCP}) hits nominal overall coverage while letting rare-class coverage collapse to $5\text{--}42\%$.
+  \item \textbf{Individual and Recording Clustering Breaks Call-Level Exchangeability:} Standard Call-Level Mondrian CP \citep{vovk2005algorithmic} and Clustered Conformal \citep{ding2023class} weight every calibration call equally. When calls are correlated within individuals or recording sessions and vocal emitters dominate call counts, unweighted call quantiles systematically under-cover unseen individuals \citep{dunn2023distribution,lee2023hcp}.
+\end{enumerate}
+
+\paragraph{Contributions.} Applying the hierarchical conformal guarantees of \citet{lee2023hcp} (\texttt{HCP}) and \citet{dunn2023distribution} (subsampling-once) within each vocal class stratum, we provide: (i) an explicit finite-sample per-unseen-cluster class-conditional framework (\texttt{Mondrian-HCP} and \texttt{Sub-MCP}) with an exact \emph{cluster-support floor} $m_y \ge \lceil 1/\alpha \rceil - 1$, plus \texttt{SP-HCP} and a strictly held-out 5-fold \texttt{Cluster-CV+} extension; (ii) 500-trial synthetic simulations (covering both easy-loud and hard-loud emitters to separate per-individual from per-call coverage) and a 300-split, zero-leakage multi-species benchmark across 7,287 real vocalizations and exchanges with all empirical metrics in tables and figures populated programmatically from canonical JSON; and (iii) candid empirical analysis of set-size efficiency (LAC vs.\ APS vs.\ RAPS), classifier tail calibration (LDA vs.\ temperature-scaled LDA vs.\ logistic regression), and practical abstention limits.
+
+\section{Methods: Class-Conditional Hierarchical Conformal Prediction}
+
+\subsection{Hierarchical Cluster Exchangeability and Scoring}
+
+Partition clusters (individual birds, bat emitters, or whale recording sessions) into strictly disjoint sets $\mathcal{G}_{\mathrm{tr}}, \mathcal{G}_{\mathrm{cal}}, \mathcal{G}_{\mathrm{te}}$. A base classifier $\hat{p}(\cdot \mid x) \in \Delta^{K-1}$ is trained exclusively on $\mathcal{G}_{\mathrm{tr}}$ (with feature scaling fit strictly on $\mathcal{G}_{\mathrm{tr}}$), producing nonconformity scores $s(x, y)$ via LAC ($1 - \hat{p}(y \mid x)$), randomized APS \citep{romano2020aps}, or Regularized APS (\texttt{RAPS}, $\lambda = 0.05, k_{\mathrm{reg}} = 1$; \citealp{angelopoulos2021raps}).
+
+For each class $y \in \{1,\dots,K\}$, let $\mathcal{G}_y^{\mathrm{cal}} = \{g \in \mathcal{G}_{\mathrm{cal}} : n_{g,y} \ge 1\}$ be the $m_y = |\mathcal{G}_y^{\mathrm{cal}}|$ calibration clusters emitting class $y$, with $n_{g,y}$ class-$y$ calls in cluster $g$. We target \emph{per-unseen-cluster} class-conditional coverage: when a new unseen cluster $G_{\mathrm{new}}$ is drawn exchangeably with $\mathcal{G}_y^{\mathrm{cal}}$ and we draw one uniformly random class-$y$ call $(X_{\mathrm{new}}, y)$ from $G_{\mathrm{new}}$,
+\begin{equation}
+  \mathbb{P}\!\big(y \in \mathcal{C}(X_{\mathrm{new}}) \;\big|\; G_{\mathrm{new}} \text{ emits } y\big) \;\ge\; 1 - \alpha \qquad \forall\, y \in \{1,\dots,K\}.
+\end{equation}
+
+\subsection{\texttt{Mondrian-HCP}, \texttt{Sub-MCP}, Support Floor, and Held-Out \texttt{Cluster-CV+}}
+
+\paragraph{1. Class-Conditional Subsampling-Once (\texttt{Sub-MCP}; \citealp{dunn2023distribution}).} Within each class $y$, sample one uniformly random call $i_g$ from each calibration cluster $g \in \mathcal{G}_y^{\mathrm{cal}}$, producing $m_y$ cluster-level scores $\{S_{g,y}\}_{g=1}^{m_y}$, and set $\hat{q}_y^{\mathrm{Sub}} = S_{(\lceil(1-\alpha)(m_y+1)\rceil), y}$ if $\lceil(1-\alpha)(m_y+1)\rceil \le m_y$ and $+\infty$ otherwise.
+
+\paragraph{2. Mondrian Hierarchical Conformal Prediction (\texttt{Mondrian-HCP}; \citealp{lee2023hcp}).} Rather than discarding $n_{g,y} - 1$ calls per cluster, assign every calibration call $i$ of class $y$ inverse-cluster-size weight $w_i = 1 / n_{g(i), y}$ (so each cluster $g \in \mathcal{G}_y^{\mathrm{cal}}$ carries total mass $1.0$), append point mass $1.0$ at $+\infty$ (total mass $m_y + 1$), and set $\hat{q}_y^{\mathrm{HCP}}$ to the weighted $(1-\alpha)$-quantile.
+
+\begin{theorem}[Finite-Sample Per-Cluster Class-Conditional Validity; \citealp{dunn2023distribution,lee2023hcp}]
+Fix a predictor $\hat{p}$ trained on $\mathcal{G}_{\mathrm{tr}}$ and any class $y$. Assume that conditional on emitting class $y$, the calibration clusters $\mathcal{G}_y^{\mathrm{cal}}$ and a new test cluster $G_{\mathrm{new}}$ are exchangeable (allowing arbitrary within-cluster dependence and cluster sizes $n_{g,y}$), and $(X_{\mathrm{new}}, y)$ is drawn uniformly at random from the class-$y$ calls of $G_{\mathrm{new}}$. Then both $\mathcal{C}_{\mathrm{Sub}}$ (\citealp{dunn2023distribution}, applied within stratum $y$) and $\mathcal{C}_{\mathrm{HCP}}$ (\citealp{lee2023hcp}, Theorem~1 applied within stratum $y$) satisfy
+\begin{equation}
+  \mathbb{P}\!\big(y \in \mathcal{C}(X_{\mathrm{new}}) \;\big|\; G_{\mathrm{new}} \text{ emits } y\big) \;\ge\; 1 - \alpha.
+\end{equation}
+\end{theorem}
+
+\begin{remark}[Per-Individual vs.\ Per-Call Coverage Under Informative Cluster Size]
+Theorem~1 weights every unseen test individual equally. If cluster size $n_{g,y}$ is correlated with difficulty---specifically, if vocal emitters are \emph{harder} to classify than quiet ones---per-call coverage can fall below $1-\alpha$ even while per-individual coverage satisfies $\ge 1-\alpha$ (verified directly in Table~\ref{tab:synth}B). Practitioners must therefore match the calibration weighting to their deployment target (equal weight per animal vs.\ equal weight per acoustic event).
+\end{remark}
+
+\begin{corollary}[Exact Finite-Sample Cluster-Support Floor]
+Obtaining a finite threshold $\hat{q}_y < \infty$ under either \texttt{Sub-MCP} or \texttt{Mondrian-HCP} requires $\lceil(1-\alpha)(m_y+1)\rceil \le m_y$, equivalently $m_y \ge \lceil 1/\alpha \rceil - 1$ (at least 9 distinct calibration clusters per class at $\alpha=0.10$, 4 at $\alpha=0.20$, and 19 at $\alpha=0.05$). Below this floor, both methods abstain conservatively via $\hat{q}_y = +\infty$.
+\end{corollary}
+
+\paragraph{3. Support-Pooled HCP (\texttt{SP-HCP}) and Held-Out 5-Fold \texttt{Cluster-CV+}.} When rare classes fall below $m_y < \lceil 1/\alpha \rceil - 1$, \texttt{SP-HCP} pools all sub-floor classes into one cluster-weighted rare super-stratum; this guarantees $\ge 1-\alpha$ coverage only over the \emph{pooled rare super-stratum}, not each sub-floor class individually. To increase calibration cluster counts $m_y$ on small-$G$ corpora without test leakage, we evaluate a strictly held-out 5-fold \texttt{Cluster-CV+} heuristic inspired by \citet{barber2021jackknife}: each split reserves unseen test clusters $\mathcal{G}_{\mathrm{te}}$ untouched by all 5 fold models, fits 5 GroupKFold models on $\mathcal{G}_{\mathrm{dev}}$, and compares each test point's fold-$f$ score $s_{-f}(x_{\mathrm{new}}, y)$ against fold-$f$ calibration residuals $R_i$ on $\mathcal{G}_{\mathrm{dev}}$. Note that \citet{barber2021jackknife}'s $K$-fold CV+ bound applies to marginal i.i.d.\ data with an extra finite-sample slack term beyond $1-2\alpha$; \emph{no finite-sample theorem is claimed for this cluster-weighted Mondrian CV+ heuristic}, which we report strictly as an empirical small-$G$ extension.
+
+\paragraph{Baselines.} We compare against five baselines: Uncalibrated Softmax and Temperature Scaling \citep{guo2017calibration} (both constructing cumulative-probability sets $\sum_{j<r}\hat{p}_{(j)} < 1-\alpha$), Marginal SCP, Call-Level Mondrian CP \citep{vovk2005algorithmic}, and Clustered Conformal Prediction (\citealp{ding2023class}; internal 50/50 split embedding classes by empirical score quantiles and clustering via $K$-means).
+
+\section{Experiments and Results}
+
+All results are generated by \texttt{run\_bio\_conformal\_\allowbreak benchmark.py} (5/5 unit tests passing), writing \texttt{bio\_conformal\_\allowbreak results.json}; all empirical metrics in Tables~\ref{tab:synth}--\ref{tab:cvp} (\texttt{table1\_synth.tex} through \texttt{table3\_cvplus.tex}) and Figures~\ref{fig:summary}--\ref{fig:floor} are populated programmatically from that JSON.
+
+\subsection{Synthetic Cluster Dominance: Easy-Loud vs.\ Hard-Loud Emitters (500 Trials)}
+
+Table~\ref{tab:synth} and Figure~\ref{fig:summary}A evaluate 500 Monte Carlo trials ($\alpha=0.10$, 40 calibration and 25 unseen test individuals, 4 classes with realized call-count skew 13.7:1). In Panel~A (8\% vocal emitters are low-error), all five baselines fail unseen-individual worst-class coverage (Marginal SCP 65.8\%, Temperature Scaling 78.9\%, Clustered Conformal 79.8\%, Uncalibrated Softmax 82.5\%, Call-Level MCP 83.3\%), while \texttt{Mondrian-HCP} (92.0\% $\pm$ 0.1\%) and \texttt{Sub-MCP} (90.2\% $\pm$ 0.2\%) hold $\ge 90\%$. Panel~B reverses the correlation (8\% vocal emitters are high-error, error rate 0.72), illustrating Remark~1 empirically: \texttt{Mondrian-HCP} and \texttt{Sub-MCP} maintain exact per-individual validity (92.2\% and 90.2\%) while their per-call marginal coverage drops to 84.2\% and 80.6\%.
+
+\input{table1_synth.tex}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_cluster_dominance_and_summary.png}
+  \caption{(A) 500-trial synthetic simulation (realized 13.7:1 skew, $\alpha=0.10$) showing both Easy-Loud (call-weighting under-coverage) and Hard-Loud (per-individual vs.\ per-call gap). (B) Real multi-species worst-class expected coverage $\min_y \mathbb{E}[\mathrm{Cov}(y)]$ ($\pm 1.96\mathrm{SE}$) across 300 disjoint cluster splits.}
+  \label{fig:summary}
+\end{figure}
+
+\subsection{Real Multi-Species Benchmark (7,287 Calls and Exchanges, 300 Splits)}
+
+We evaluate four real tasks with zero synthetic label noise across 300 strictly disjoint cluster splits (feature scalers fit strictly on train clusters; splits are retried when train has $< 2$ calls for any class or test has $< 2$ classes present, with retry rates 0.0\% finches, 13.3\% bats 6-context, 0.3\% bats leave/stay, 3.0\% whales):
+\begin{itemize}
+  \item \textbf{Zebra Finches (\citealp{elie2016}):} 2,782 calls, 25 birds, 8 types (from 2,969 raw calls after merging \texttt{HPiHPi4748} and \texttt{HpiHpi4748}, dropping 4 \texttt{Unknown*} bird-ID buckets [57 calls] and rare types with $<40$ calls [130 calls], keeping \texttt{Tuck} separate from \texttt{Thuk}); 9 train / 11 cal / 5 test birds.
+  \item \textbf{Egyptian Fruit Bats (\citealp{prat2017sdata}, \texttt{files202}, 250~kHz):} (a) 6-Context 39.4:1 skew (2,360 calls, 23 emitters; 13 of 23 emitters have $\le 17$ calls and \texttt{Feeding} occurs in only 5 emitters total; 8 / 10 / 5 split); (b) Observed Addressee Leave/Stay (2,283 calls, 18 emitters, 21.0\% flee, \texttt{Unknown}/\texttt{Cower} dropped; 6 / 8 / 4 split).
+  \item \textbf{Project CETI Sperm Whales (\citealp{sharma2024}):} 2,145 cross-whale turn exchanges ($0 < \Delta t \le 20$~s), 130 recording sessions (clusters are recordings, not individually identified whales), 8 canonical reply modes (top 7 \texttt{rhythms.p} + \texttt{Other}); 50 / 50 / 30 split.
+\end{itemize}
+
+\input{table2_real.tex}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig2_per_class_heatmaps.png}
+  \caption{Per-class unseen-cluster coverage across all 22 vocal classes at 80\% target (300 splits). Every baseline row fails on multiple classes, whereas \texttt{Mondrian-HCP} and \texttt{Sub-MCP} reach $\ge 80\%$ in every single cell across all three species.}
+  \label{fig:heatmaps}
+\end{figure}
+
+Across 300 splits (Table~\ref{tab:real} and Figure~\ref{fig:heatmaps}), every noisy small-sample dip disappears: \textbf{both \texttt{Mondrian-HCP} and \texttt{Sub-MCP} meet or exceed the nominal $1-\alpha$ target across every single benchmark and all 22 classes}. By contrast, all five baselines fail worst-class unseen-cluster coverage on every multi-class corpus (Marginal SCP 5.0--42.4\%; Clustered Conformal 37.4--71.8\%; Call-Level MCP 64.1--79.5\%); on binary Bat Leave/Stay, Uncalibrated Softmax (50.0\%), Temperature Scaling (74.5\%), and Marginal SCP (21.2\%) fail decisively, while Call-Level MCP (to which Ding's Clustered CP reduces identically for $K=2$) sits marginally below 80\% at 78.8\% $\pm$ 0.9\% (1.3~SE).
+
+\subsection{Efficiency, APS/RAPS, Feature Comparisons, and Practical Limits}
+
+Figure~\ref{fig:eff} examines conformal set sizes alongside candid deployment tradeoffs:
+\begin{itemize}
+  \item \textbf{APS, RAPS, and Logistic Probes on Zebra Finches (Table~\ref{tab:real}, Figure~\ref{fig:eff}A):} Switching from LAC to APS or RAPS cuts \texttt{BioLingual} LDA \texttt{Mondrian-HCP} set size by 21--22\% (3.49 $\to$ 2.72 / 2.76) and \texttt{Sub-MCP} by 21--22.5\% (3.03 $\to$ 2.35 / 2.40) while maintaining $\ge 80\%$ worst-class coverage (85.8\%/85.7\% HCP; 80.4\%/80.4\% Sub-MCP). Even more substantially, swapping Shrinkage LDA for a regularized logistic regression probe on the same \texttt{BioLingual} embeddings cuts LAC \texttt{Mondrian-HCP} set size from 3.49 to \textbf{2.16} (84.5\% worst-class coverage) and \texttt{Sub-MCP} from 3.03 to \textbf{1.93} (82.0\%), while lifting singleton accuracy from 66.8\% to \textbf{82.5\%} (rate 28\%, vs.\ base Top-1 77.3\%).
+  \item \textbf{Bat Leave/Stay Feature Comparison (Figure~\ref{fig:eff}B):} Raw 196D features (extending to 45~kHz) yield slightly smaller \texttt{Mondrian-HCP} / \texttt{Sub-MCP} sets (1.74 / 1.66) than 24~kHz \texttt{BioLingual} (1.80 / 1.72) and 8~kHz \texttt{HuBERT} (1.86 / 1.79). However, we emphasize that these differences are modest (0.06--0.12 of a label out of 2), realized coverages are not identical (88.3\% vs.\ 88.4\% vs.\ 89.4\% HCP), and the three representations differ in architecture and dimensionality, so bandwidth is only one contributing factor.
+  \item \textbf{Sperm Whale Dialogue Context (Figure~\ref{fig:eff}C):} Conditioning on 11D coda acoustics plus pre-call context shrinks \texttt{Mondrian-HCP} sets by $-1.67$ relative to a Previous-Coda Lookup MLE table (7.49 $\to$ 5.82; \texttt{Call-MCP} 7.10 $\to$ 4.63).
+  \item \textbf{Candid Usefulness Caveat (Wide Sets and Singleton Accuracy):} On genuinely hard 6--8 class tasks with severe class skew (Bats 6-Context: 4.90--5.38/6, where rare \texttt{Feeding} triggers the $+\infty$ support-floor refusal in 93.7\% of splits; Sperm Whales: 5.58--5.82/8 at 80\% and 7.14--7.29/8 at 90\%), certified class-conditional sets are near-vacuous---reflecting fundamental acoustic ambiguity and sparse cluster support on unseen individuals rather than an algorithmic defect. Moreover, under Mondrian LAC with miscalibrated LDA tails, per-class thresholds differ sharply: singleton sets occur rarely (2--5\% on finch LDA, 26--34\% on binary bat Leave/Stay, $<0.3\%$ on 6-context bats) and can have \emph{lower} accuracy than base Top-1 (66.8\% vs.\ 79.9\% on finch LDA \texttt{Mondrian-HCP}; 53.9\% vs.\ 75.2\% on bat Leave/Stay pure split) because strict rare-class thresholds force multi-class sets on confident majority calls while leaving singletons concentrated on atypical boundary regions. As Table~\ref{tab:real} shows, replacing LDA with logistic regression on finches largely eliminates this singleton penalty (82.5\% singleton accuracy vs.\ 77.3\% Top-1).
+\end{itemize}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig3_efficiency_bandwidth_and_aps.png}
+  \caption{Conformal set sizes (300 splits, 80\% target): (A) APS and RAPS cut finch \texttt{Mondrian-HCP} sets by 21--22\% over LAC; (B) Bat Leave/Stay set sizes across 45~kHz Raw 196D, 24~kHz \texttt{BioLingual}, and 8~kHz \texttt{HuBERT}; (C) Dialogue context reduces sperm whale sets relative to Previous-Coda Lookup MLE.}
+  \label{fig:eff}
+\end{figure}
+
+\subsection{Cluster-Support Floor, Held-Out \texttt{Cluster-CV+}, and Resolving the LDA Tail Artifact}
+
+Under pure Split at $\alpha=0.10$ ($m_y \ge 9$), five of eight zebra finch types average fewer than 9 calibration birds (\texttt{Nest} 8.86, \texttt{Song} 5.84, \texttt{Tuck} 5.62, \texttt{Thuk} 5.50, \texttt{Whine} 5.36), all six bat contexts average $m_y \in [2.09, 5.69] < 9$, and three whale rhythms (\texttt{R0} 6.80, \texttt{R7} 6.02, \texttt{R13} 3.61) fall below 9---where \texttt{SP-HCP} cuts whale set size from 7.29 to 6.76 (Table~\ref{tab:real}).
+
+Using strictly held-out 5-fold \texttt{Cluster-CV+} (50 Dev/Held-Out-Test splits; Table~\ref{tab:cvp} and Figure~\ref{fig:floor}) lifts all eight zebra finch types above $m_y \ge 9$ ($m_y \in [9.46, 19.12]$) and isolates why \texttt{BioLingual} 512D LDA initially produced wide sets (4.56 HCP / 3.57 Sub-CV+) compared to Raw 196D LDA (3.28 / 2.91, Top-1 82.5\% vs.\ 73.3\%): it is an \textbf{LDA-specific tail-overconfidence artifact}, not a flaw of \texttt{BioLingual}. Internal train-split temperature scaling narrows \texttt{BioLingual} LDA sets to 4.04 / 3.04, and replacing LDA with regularized logistic regression on \texttt{BioLingual} cuts set size to \textbf{3.00 (HCP) and 2.40 (Sub-CV+)} at 94.3\% / 90.2\% worst-class coverage---strictly outperforming Raw 196D logistic regression (3.33 / 2.91). On binary Bat Leave/Stay 5-fold CV+, Call-Level MCP already exceeds 90\% at smaller set size (93.5\%, size 1.79) than conservative \texttt{HCP} (98.4\%, size 1.95 of 2).
+
+\input{table3_cvplus.tex}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig4_cluster_support_floor_and_cvplus.png}
+  \caption{(A) Finite-sample cluster-support floor $m_y \ge 9$ at $\alpha=0.10$: pure Split leaves 5/8 finch types below 9, whereas held-out 5-fold \texttt{Cluster-CV+} lifts all 8/8 above 9. (B) Held-out 5-fold \texttt{Cluster-CV+} (90\% target): \texttt{BioLingual} 512D LDA's oversized sets (4.56) narrow under temperature scaling (4.04) and vanish under regularized logistic regression (3.00 / 2.40, beating Raw 196D).}
+  \label{fig:floor}
+\end{figure}
+
+\section{Discussion, Limitations, and Reproducibility}
+
+\paragraph{Guidance for Bioacoustic Deployment.} (1) Do not deploy Marginal SCP, Temperature Scaling, Call-Level Mondrian CP, or unweighted Clustered Conformal on clustered, imbalanced field corpora if per-class unseen-individual coverage is required; (2) use \texttt{Mondrian-HCP} \citep{lee2023hcp} or \texttt{Sub-MCP} \citep{dunn2023distribution} when targeting per-individual guarantees, while recognizing that per-call coverage can differ if vocal individuals are harder (Table~\ref{tab:synth}B); (3) design recording campaigns around the exact floor $m_y \ge \lceil 1/\alpha \rceil - 1$ (e.g., $\ge 9$ distinct individuals per vocal class for 90\% split coverage); and (4) pair regularized logistic probes and APS/RAPS scores with hierarchical conformal calibration to avoid LDA tail overconfidence and minimize set size.
+
+\paragraph{Limitations.} Finite-sample validity requires cluster exchangeability (geographic or seasonal dialect drift requires weighted covariate-shift extensions); held-out \texttt{Cluster-CV+} is an empirical small-$G$ extension without a formal Mondrian finite-sample proof; thin clusters in field datasets (13/23 bat emitters with $\le 17$ calls, 5 emitters for \texttt{Feeding}) fundamentally constrain achievable set sharpness; and sperm whale clusters are recording sessions rather than tracked individuals.
+
+\paragraph{Code and Data Availability.} All corpora are publicly archived \citep{elie2016,prat2017sdata,sharma2024} with open pretrained weights (\texttt{davidrrobinson/BioLingual}, \texttt{facebook/hubert-base-ls960}). All solvers, 5/5 unit tests (\texttt{bio\_mcp}), canonical JSON generation, auto-generated LaTeX tables, and JSON-driven plotting run on CPU; code and canonical JSON outputs are publicly available at \url{https://github.com/krisselberg/bio-mcp}.
+
+\section*{Declaration of AI-Assisted Tools and Verification}
+During the preparation of this work, the author used an AI research and coding assistant (Google Antigravity / Gemini) to assist with code implementation, mathematical verification, experimental orchestration, and manuscript drafting and editing. No research data, numerical results, or figures were generated or altered by generative AI; all empirical metrics in LaTeX tables and figures were generated programmatically from executable Python scripts verified by automated unit tests (5/5 passing), 500-trial Monte Carlo simulations, and 300 strictly disjoint cluster splits. After using this tool, the author reviewed, verified, and edited the content as needed and takes full responsibility for the content of this publication.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

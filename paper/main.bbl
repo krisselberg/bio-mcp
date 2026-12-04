@@ -1,0 +1,105 @@
+\begin{thebibliography}{13}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Angelopoulos et~al.(2021)Angelopoulos, Bates, Malik, and
+  Jordan]{angelopoulos2021raps}
+Anastasios~N. Angelopoulos, Stephen Bates, Jitendra Malik, and Michael~I.
+  Jordan.
+\newblock Uncertainty sets for image classifiers using conformal prediction.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2021.
+\newblock arXiv:2009.14193.
+
+\bibitem[Barber et~al.(2021)Barber, Cand{\`e}s, Ramdas, and
+  Tibshirani]{barber2021jackknife}
+Rina~Foygel Barber, Emmanuel~J. Cand{\`e}s, Aaditya Ramdas, and Ryan~J.
+  Tibshirani.
+\newblock Predictive inference with the jackknife+.
+\newblock \emph{The Annals of Statistics}, 49\penalty0 (1):\penalty0 486--507,
+  2021.
+\newblock \doi{10.1214/20-AOS1965}.
+
+\bibitem[Ding et~al.(2023)Ding, Angelopoulos, Bates, Jordan, and
+  Tibshirani]{ding2023class}
+Tiffany Ding, Anastasios~N. Angelopoulos, Stephen Bates, Michael~I. Jordan, and
+  Ryan~J. Tibshirani.
+\newblock Class-conditional conformal prediction with many classes.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~36, 2023.
+
+\bibitem[Dunn et~al.(2023)Dunn, Wasserman, and Ramdas]{dunn2023distribution}
+Robin Dunn, Larry Wasserman, and Aaditya Ramdas.
+\newblock Distribution-free prediction sets for two-layer hierarchical models.
+\newblock \emph{Journal of the American Statistical Association}, 118\penalty0
+  (544):\penalty0 2491--2502, 2023.
+\newblock \doi{10.1080/01621459.2022.2060112}.
+
+\bibitem[Elie and Theunissen(2016)]{elie2016}
+Julie~E. Elie and Fr{\'e}d{\'e}ric~E. Theunissen.
+\newblock The vocal repertoire of the domesticated zebra finch: a data-driven
+  approach to decipher the information-bearing acoustic features of
+  communication signals.
+\newblock \emph{Animal Cognition}, 19\penalty0 (2):\penalty0 285--315, 2016.
+\newblock \doi{10.1007/s10071-015-0933-6}.
+
+\bibitem[Guo et~al.(2017)Guo, Pleiss, Sun, and Weinberger]{guo2017calibration}
+Chuan Guo, Geoff Pleiss, Yu~Sun, and Kilian~Q. Weinberger.
+\newblock On calibration of modern neural networks.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, pages
+  1321--1330, 2017.
+
+\bibitem[Hsu et~al.(2021)Hsu, Bolte, Tsai, Lakhotia, Salakhutdinov, and
+  Mohamed]{hsu2021hubert}
+Wei-Ning Hsu, Benjamin Bolte, Yao-Hung~Hubert Tsai, Kushal Lakhotia, Ruslan
+  Salakhutdinov, and Abdelrahman Mohamed.
+\newblock {HuBERT}: Self-supervised speech representation learning by masked
+  prediction of hidden units.
+\newblock \emph{IEEE/ACM Transactions on Audio, Speech, and Language
+  Processing}, 29:\penalty0 3451--3460, 2021.
+\newblock \doi{10.1109/TASLP.2021.3122291}.
+
+\bibitem[Lee et~al.(2023)Lee, Barber, and Willett]{lee2023hcp}
+Yonghoon Lee, Rina~Foygel Barber, and Rebecca Willett.
+\newblock Distribution-free inference with hierarchical data.
+\newblock \emph{arXiv preprint arXiv:2306.06342}, 2023.
+
+\bibitem[Prat et~al.(2017)Prat, Taub, Pratt, and Yovel]{prat2017sdata}
+Yosef Prat, Mor Taub, Ester Pratt, and Yossi Yovel.
+\newblock An annotated dataset of {Egyptian} fruit bat vocalizations across
+  varying contexts and during vocal ontogeny.
+\newblock \emph{Scientific Data}, 4:\penalty0 170143, 2017.
+\newblock \doi{10.1038/sdata.2017.143}.
+
+\bibitem[Robinson et~al.(2024)Robinson, Robinson, and
+  Akrapongpisak]{robinson2024biolingual}
+David Robinson, Adelaide Robinson, and Lily Akrapongpisak.
+\newblock Transferable models for bioacoustics with human language supervision.
+\newblock In \emph{IEEE International Conference on Acoustics, Speech and
+  Signal Processing (ICASSP)}, 2024.
+\newblock arXiv:2308.04978.
+
+\bibitem[Romano et~al.(2020)Romano, Sesia, and Cand{\`e}s]{romano2020aps}
+Yaniv Romano, Matteo Sesia, and Emmanuel~J. Cand{\`e}s.
+\newblock Classification with valid and adaptive coverage.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~33, pages 3581--3591, 2020.
+
+\bibitem[Sharma et~al.(2024)Sharma, Gero, Payne, Gruber, Rus, Torralba, and
+  Andreas]{sharma2024}
+Pratyusha Sharma, Shane Gero, Roger Payne, David~F. Gruber, Daniela Rus,
+  Antonio Torralba, and Jacob Andreas.
+\newblock Contextual and combinatorial structure in sperm whale vocalisations.
+\newblock \emph{Nature Communications}, 15:\penalty0 3617, 2024.
+\newblock \doi{10.1038/s41467-024-47221-8}.
+
+\bibitem[Vovk et~al.(2005)Vovk, Gammerman, and Shafer]{vovk2005algorithmic}
+Vladimir Vovk, Alex Gammerman, and Glenn Shafer.
+\newblock \emph{Algorithmic Learning in a Random World}.
+\newblock Springer, 2005.
+\newblock \doi{10.1007/b106715}.
+
+\end{thebibliography}
